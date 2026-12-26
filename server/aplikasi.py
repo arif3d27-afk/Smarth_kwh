@@ -30,12 +30,12 @@ VALID_STATUS = {'NO_LOAD', 'NORMAL', 'WARNING', 'HIGH_CONSUMPTION',
                 'HIGH_POWER_FAULT', 'SENSOR_ERROR', 'SHORT_CIRCUIT'}   # SHORT_CIRCUIT: kompatibilitas lama
 LIMITS = {'voltage': (0, 300), 'current': (0, 100), 'power': (0, 30000),
           'frequency': (0, 70), 'pf': (0, 1.2), 'kwh': (0, 1e7)}
-WARN_MIN, WARN_MAX = 50, 850      # sama dengan firmware v2; 0 = pakai batas arus 3,2 A
+WARN_MIN, WARN_MAX = 1, 850 # sama dengan firmware v2; 0 = pakai batas arus 3,2 A
 
 _lock = threading.Lock()
 last_update = 0.0
 latest_data = {}
-SETTINGS = {'warnPower': 0}
+SETTINGS = {'warnPower': 900}
 RESET_PROTEKSI = False
 TOKENS = []
 
@@ -169,20 +169,28 @@ def get_settings():
 
 
 @app.route('/api/settings', methods=['POST'])
+@app.route('/api/settings', methods=['POST'])
 def save_settings():
     bad = admin_check()
     if bad:
         return bad
+
     d = request.get_json(silent=True) or {}
+
     try:
-        w = float(d.get('warnPower', 0))
+        w = float(d.get('warnPower', 900))
     except (TypeError, ValueError):
         return jsonify(success=False, error='warnPower harus angka'), 400
+
     if not (w == 0 or WARN_MIN <= w <= WARN_MAX):
-        return jsonify(success=False,
-                       error=f'warnPower harus 0 (bawaan 3,2 A) atau {WARN_MIN}-{WARN_MAX} W'), 400
+        return jsonify(
+            success=False,
+            error=f'warnPower harus 0 atau {WARN_MIN}-{WARN_MAX} W'
+        ), 400
+
     SETTINGS['warnPower'] = w
     _save_settings()
+
     return jsonify(success=True, settings=SETTINGS)
 
 
