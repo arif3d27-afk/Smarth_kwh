@@ -101,6 +101,12 @@ def home():
     return render_template('index.html')
 
 
+@app.route('/sw.js')
+def service_worker():
+    # Disajikan dari akar supaya cakupannya meliputi halaman dashboard
+    return send_from_directory(app.static_folder, 'sw.js', mimetype='application/javascript')
+
+
 @app.route('/api/latest')
 def api_latest():
     age = time.time() - last_update

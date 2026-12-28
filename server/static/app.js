@@ -510,23 +510,8 @@ function initNotification() {
 }
 
 function showNotif(title, body) {
-
-    console.log("SHOW NOTIF:", title, body);
-
-    if (Notification.permission !== "granted") {
-        console.log("Permission belum granted");
-        return;
-    }
-
-    const notif = new Notification(title, {
-        body: body
-    });
-
-    notif.onclick = () => {
-        console.log("Notif diklik");
-    };
-
-    console.log("Notif berhasil dibuat");
+  // Lewat service worker: new Notification() gagal di Chrome Android
+  sendNotification(title, body);
 }
 
 function cekStatus(data) {
@@ -546,39 +531,9 @@ function cekStatus(data) {
         lastPLN = data.pln;
     }
 
-    // Status sistem berubah
-    if (lastStatus !== data.status) {
-
-        switch (data.status) {
-
-            case "WARNING":
-                showNotif("⚠ Smart KUPIT", "Daya melebihi batas warning");
-                break;
-
-            case "HIGH_CONSUMPTION":
-                showNotif("🔥 Konsumsi Tinggi", "Pemakaian listrik tinggi");
-                break;
-
-            case "SHORT_CIRCUIT":
-                showNotif("🚨 Hubung Singkat", "Relay diputus otomatis");
-                break;
-
-            case "HIGH_POWER_FAULT":
-                showNotif("🚨 Beban Lebih", "Beban lebih berkelanjutan; relay diputus");
-                break;
-
-            case "SENSOR_ERROR":
-                showNotif("⚠ Sensor Gagal", "Pembacaan sensor gagal; relay tidak diubah");
-                break;
-
-            case "NORMAL":
-                showNotif("✅ Smart KUPIT", "Kondisi listrik kembali normal");
-                break;
-        }
-
-        lastStatus = data.status;
-    }
+    // Notifikasi status ditangani checkAlerts() agar tidak dobel
 }
+
 let lastStatus = "";
 let lastPLN = null;
 
@@ -2447,7 +2402,7 @@ function startPolling() {
     initBebanPage();
 
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/static/sw.js')
+        navigator.serviceWorker.register('/sw.js')
         .then(reg => {
             console.log('SW REGISTERED');
         })
